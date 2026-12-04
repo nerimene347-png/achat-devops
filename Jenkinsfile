@@ -26,7 +26,8 @@ pipeline { agent any stages {
         }
         stage('Docker-compose') {
             steps {
-                sh 'docker compose up -d'}
+                sh 'docker compose up -d'
+            }
         }               
         stage('Monitoring') {
             steps {
@@ -43,7 +44,6 @@ pipeline { agent any stages {
                     curl -s http://192.168.33.10:9090/api/v1/targets | grep -o '"health":"[a-z]*"'
                 '''
             }
-        }
         }
     }
 }
