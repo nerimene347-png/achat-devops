@@ -1,6 +1,4 @@
-pipeline {
-    agent any
-    stages {
+pipeline { agent any stages {
         stage('Git') {
             steps { checkout scm }
         }
@@ -28,8 +26,24 @@ pipeline {
         }
         stage('Docker-compose') {
             steps {
-                sh 'docker compose up -d'
+                sh 'docker compose up -d'}
+        }               
+        stage('Monitoring') {
+            steps {
+                sh '''
+                    docker compose up -d prometheus grafana cadvisor
+                    sleep 20
+                    echo "=== Conteneurs monitoring ==="
+                    docker ps --filter "name=prometheus" --filter "name=grafana" --filter "name=cadvisor"
+                    echo "=== Prometheus ready ==="
+                    curl -sf http://192.168.33.10:9090/-/ready
+                    echo "=== Grafana health ==="
+                    curl -sf http://192.168.33.10:3000/api/health
+                    echo "=== Targets ==="
+                    curl -s http://192.168.33.10:9090/api/v1/targets | grep -o '"health":"[a-z]*"'
+                '''
             }
+        }
         }
     }
 }
