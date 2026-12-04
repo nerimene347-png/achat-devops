@@ -1,4 +1,6 @@
-pipeline { agent any stages {
+pipeline {
+    agent any
+    stages {
         stage('Git') {
             steps { checkout scm }
         }
@@ -28,10 +30,11 @@ pipeline { agent any stages {
             steps {
                 sh 'docker compose up -d'
             }
-        }               
+        }
         stage('Monitoring') {
             steps {
                 sh '''
+                    docker rm -f prometheus grafana cadvisor || true
                     docker compose up -d prometheus grafana cadvisor
                     sleep 20
                     echo "=== Conteneurs monitoring ==="
