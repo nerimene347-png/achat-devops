@@ -33,6 +33,7 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./jenkins_token:/etc/prometheus/jenkins_token:ro
       - prometheus_data:/prometheus
 
   grafana:
