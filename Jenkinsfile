@@ -28,7 +28,10 @@ pipeline {
         }
         stage('Docker-compose') {
             steps {
-                sh 'docker compose up -d'
+                sh '''
+                    docker rm -f nx_ng_spring_boot-app-achat-1 nx_ng_spring_boot-postgresdb-1 || true
+                    docker compose up -d postgresdb app-achat
+                '''
             }
         }
         stage('Monitoring') {
@@ -47,6 +50,18 @@ pipeline {
                     curl -s http://192.168.33.10:9090/api/v1/targets | grep -o '"health":"[a-z]*"'
                 '''
             }
+        }
+    }
+    post {
+        success {
+            mail to: 'narimenguesmi029@gmail.com',
+                 subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: "Le pipeline a réussi.\nJob: ${env.JOB_NAME}\nBuild: #${env.BUILD_NUMBER}\nDétails: ${env.BUILD_URL}"
+        }
+        failure {
+            mail to: 'narimenguesmi029@gmail.com',
+                 subject: "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: "Le pipeline a échoué.\nJob: ${env.JOB_NAME}\nBuild: #${env.BUILD_NUMBER}\nLogs: ${env.BUILD_URL}console"
         }
     }
 }
