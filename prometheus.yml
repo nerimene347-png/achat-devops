@@ -7,10 +7,10 @@ scrape_configs:
       - targets: ['localhost:9090']
 
   - job_name: 'jenkins'
-    metrics_path: '/prometheus'
+    metrics_path: '/prometheus/'
     basic_auth:
       username: 'admin'
-      password: 'TOKEN_ICI'
+      password_file: /etc/prometheus/jenkins_token
     static_configs:
       - targets: ['192.168.33.10:8080']
 
