@@ -36,31 +36,32 @@ pipeline {
         }
         stage('Monitoring') {
             steps {
-                sh '''
-                    docker rm -f prometheus grafana cadvisor || true
-                    docker compose up -d prometheus grafana cadvisor
+                withCredentials([string(credentialsId: 'jenkins-token', variable: 'T')]) {
+                    sh '''
+                        printf '%s' "$T" > jenkins_token
+                        chmod 644 jenkins_token
+                        docker rm -f prometheus grafana cadvisor || true
+                        docker compose up -d prometheus grafana cadvisor
 
-                    echo "=== Conteneurs monitoring ==="
-                    docker ps --filter "name=prometheus" --filter "name=grafana" --filter "name=cadvisor"
+                        echo "=== Prometheus ready ==="
+                        for i in $(seq 1 30); do
+                            curl -sf http://192.168.33.10:9090/-/ready && break
+                            echo "attente prometheus ($i)..."; sleep 5
+                        done
+                        curl -sf http://192.168.33.10:9090/-/ready
 
-                    echo "=== Prometheus ready ==="
-                    for i in $(seq 1 30); do
-                        curl -sf http://192.168.33.10:9090/-/ready && break
-                        echo "attente prometheus ($i)..."; sleep 5
-                    done
-                    curl -sf http://192.168.33.10:9090/-/ready
+                        echo "=== Grafana health ==="
+                        for i in $(seq 1 30); do
+                            curl -sf http://192.168.33.10:3000/api/health && break
+                            echo "attente grafana ($i)..."; sleep 5
+                        done
+                        curl -sf http://192.168.33.10:3000/api/health
 
-                    echo "=== Grafana health ==="
-                    for i in $(seq 1 30); do
-                        curl -sf http://192.168.33.10:3000/api/health && break
-                        echo "attente grafana ($i)..."; sleep 5
-                    done
-                    curl -sf http://192.168.33.10:3000/api/health
-
-                    echo "=== Targets ==="
-                    sleep 15
-                    curl -s http://192.168.33.10:9090/api/v1/targets | grep -o '"health":"[a-z]*"'
-                '''
+                        echo "=== Targets ==="
+                        sleep 15
+                        curl -s http://192.168.33.10:9090/api/v1/targets | grep -o '"health":"[a-z]*"'
+                    '''
+                }
             }
         }
     }
